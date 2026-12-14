@@ -17,6 +17,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -194,7 +195,7 @@ private fun RailItem(icon: ImageVector, label: String, selected: Boolean, onClic
 }
 
 @Composable
-private fun Panel(modifier: Modifier, content: @Composable () -> Unit) {
+private fun Panel(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     Column(
         modifier.fillMaxHeight()
