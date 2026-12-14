@@ -19,7 +19,6 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.databinding.Observable
 import androidx.databinding.Observable.OnPropertyChangedCallback
-import com.wireguard.android.activity.MainActivity
 import com.wireguard.android.activity.TunnelToggleActivity
 import com.wireguard.android.backend.Tunnel
 import com.wireguard.android.model.ObservableTunnel
@@ -59,7 +58,7 @@ class QuickTileService : TileService() {
             when (val tunnel = tunnel) {
                 null -> {
                     Log.d(TAG, "No tunnel set, so launching main activity")
-                    val intent = Intent(this@QuickTileService, MainActivity::class.java)
+                    val intent = Intent(this@QuickTileService, com.wireguard.android.ui.mobile.MobileActivity::class.java)
                     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startActivityAndCollapse(PendingIntent.getActivity(this@QuickTileService, 0, intent, PendingIntent.FLAG_IMMUTABLE))

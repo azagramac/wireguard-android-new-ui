@@ -30,10 +30,18 @@ object BiometricAuthenticator {
         object Cancelled : Result()
     }
 
-    fun authenticate(
+    fun authenticate(@StringRes dialogTitleRes: Int, fragment: Fragment, callback: (Result) -> Unit) =
+        showPrompt(dialogTitleRes, fragment.requireContext(), callback) { executor, cb -> BiometricPrompt(fragment, executor, cb) }
+
+    /** Variante para Activities (la nueva UI Compose no usa fragments). */
+    fun authenticate(@StringRes dialogTitleRes: Int, activity: androidx.fragment.app.FragmentActivity, callback: (Result) -> Unit) =
+        showPrompt(dialogTitleRes, activity, callback) { executor, cb -> BiometricPrompt(activity, executor, cb) }
+
+    private fun showPrompt(
         @StringRes dialogTitleRes: Int,
-        fragment: Fragment,
-        callback: (Result) -> Unit
+        context: android.content.Context,
+        callback: (Result) -> Unit,
+        factory: (java.util.concurrent.Executor, BiometricPrompt.AuthenticationCallback) -> BiometricPrompt,
     ) {
         val authCallback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
@@ -51,14 +59,14 @@ object BiometricAuthenticator {
                             Result.HardwareUnavailableOrDisabled
                         }
 
-                        else -> Result.Failure(errorCode, fragment.getString(R.string.biometric_auth_error_reason, errString))
+                        else -> Result.Failure(errorCode, context.getString(R.string.biometric_auth_error_reason, errString))
                     }
                 )
             }
 
             override fun onAuthenticationFailed() {
                 super.onAuthenticationFailed()
-                callback(Result.Failure(null, fragment.getString(R.string.biometric_auth_error)))
+                callback(Result.Failure(null, context.getString(R.string.biometric_auth_error)))
             }
 
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
@@ -66,12 +74,12 @@ object BiometricAuthenticator {
                 callback(Result.Success(result.cryptoObject))
             }
         }
-        val biometricPrompt = BiometricPrompt(fragment, { Handler(Looper.getMainLooper()).post(it) }, authCallback)
+        val biometricPrompt = factory({ Handler(Looper.getMainLooper()).post(it) }, authCallback)
         val promptInfo = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(fragment.getString(dialogTitleRes))
+            .setTitle(context.getString(dialogTitleRes))
             .setAllowedAuthenticators(allowedAuthenticators)
             .build()
-        if (BiometricManager.from(fragment.requireContext()).canAuthenticate(allowedAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS) {
+        if (BiometricManager.from(context).canAuthenticate(allowedAuthenticators) == BiometricManager.BIOMETRIC_SUCCESS) {
             biometricPrompt.authenticate(promptInfo)
         } else {
             callback(Result.HardwareUnavailableOrDisabled)

@@ -6,6 +6,9 @@ package com.wireguard.android.activity
 
 import android.content.Intent
 import android.os.Bundle
+import com.wireguard.android.Application
+import kotlinx.coroutines.launch
+import androidx.lifecycle.lifecycleScope
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -28,10 +31,17 @@ import com.wireguard.android.model.ObservableTunnel
 class MainActivity : BaseActivity(), FragmentManager.OnBackStackChangedListener {
     private var actionBar: ActionBar? = null
     private var isTwoPaneLayout = false
+    private val standalone get() = intent?.getBooleanExtra(EXTRA_STANDALONE, false) == true
+    private var openEditorPending = false
     private var backPressedCallback: OnBackPressedCallback? = null
 
     private fun handleBackPressed() {
         val backStackEntries = supportFragmentManager.backStackEntryCount
+        // Abierta desde la UI Compose: al salir del detalle se vuelve a ella en lugar de a la lista XML.
+        if (standalone && backStackEntries <= 1) {
+            finish()
+            return
+        }
         // If the two-pane layout does not have an editor open, going back should exit the app.
         if (isTwoPaneLayout && backStackEntries <= 1) {
             finish()
@@ -51,7 +61,7 @@ class MainActivity : BaseActivity(), FragmentManager.OnBackStackChangedListener 
         backPressedCallback?.isEnabled = backStackEntries >= 1
         if (actionBar == null) return
         // Do not show the home menu when the two-pane layout is at the detail view (see above).
-        val minBackStackEntries = if (isTwoPaneLayout) 2 else 1
+        val minBackStackEntries = if (isTwoPaneLayout && !standalone) 2 else 1
         actionBar!!.setDisplayHomeAsUpEnabled(backStackEntries >= minBackStackEntries)
     }
 
@@ -59,14 +69,26 @@ class MainActivity : BaseActivity(), FragmentManager.OnBackStackChangedListener 
         super.onCreate(savedInstanceState)
         setContentView(R.layout.main_activity)
         actionBar = supportActionBar
+        openEditorPending = savedInstanceState == null && intent?.getBooleanExtra(EXTRA_OPEN_EDITOR, false) == true
         isTwoPaneLayout = findViewById<View?>(R.id.master_detail_wrapper) != null
         supportFragmentManager.addOnBackStackChangedListener(this)
         backPressedCallback = onBackPressedDispatcher.addCallback(this) { handleBackPressed() }
         onBackStackChanged()
+        if (standalone) findViewById<View?>(R.id.list_fragment)?.visibility = View.GONE
+        // BaseActivity asigna selectedTunnel con `created == false`, así que su setter nunca llama a
+        // onSelectedTunnelChanged al abrir por intent: se dispara aquí explícitamente.
+        val name = intent?.getStringExtra("selected_tunnel")
+        if (savedInstanceState == null && name != null) {
+            lifecycleScope.launch {
+                val tunnel = Application.getTunnelManager().getTunnels()[name] ?: return@launch
+                selectedTunnel = tunnel
+                onSelectedTunnelChanged(null, tunnel)
+            }
+        }
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.main_activity, menu)
+        if (!standalone) menuInflater.inflate(R.menu.main_activity, menu)
         return true
     }
 
@@ -123,7 +145,20 @@ class MainActivity : BaseActivity(), FragmentManager.OnBackStackChangedListener 
                 setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
                 addToBackStack(null)
             }
+            if (openEditorPending) {
+                openEditorPending = false
+                fragmentManager.commit {
+                    replace(if (isTwoPaneLayout) R.id.detail_container else R.id.list_detail_container, TunnelEditorFragment())
+                    setTransition(FragmentTransaction.TRANSIT_FRAGMENT_FADE)
+                    addToBackStack(null)
+                }
+            }
         }
         return true
+    }
+
+    companion object {
+        const val EXTRA_STANDALONE = "standalone"
+        const val EXTRA_OPEN_EDITOR = "open_editor"
     }
 }

@@ -19,7 +19,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import com.wireguard.android.Application
 import com.wireguard.android.BuildConfig
-import com.wireguard.android.activity.MainActivity
 import com.wireguard.android.util.UserKnobs
 import com.wireguard.android.util.applicationScope
 import kotlinx.coroutines.CoroutineScope
@@ -368,7 +367,7 @@ object Updater {
     }
 
     fun monitorForUpdates() {
-        if (BuildConfig.DEBUG)
+        if (BuildConfig.DEBUG || !BuildConfig.SELF_UPDATER)
             return
 
         val context = Application.get()
@@ -463,7 +462,7 @@ object Updater {
                 return
 
             /* TODO: does not work because of restrictions placed on broadcast receivers. */
-            val start = Intent(context, MainActivity::class.java)
+            val start = Intent(context, com.wireguard.android.ui.mobile.MobileActivity::class.java)
             start.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             context.startActivity(start)
