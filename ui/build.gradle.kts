@@ -4,6 +4,12 @@ import java.io.File
 import java.io.FileInputStream
 import java.util.Properties
 
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.legacy.kapt)
+    alias(libs.plugins.kotlin.compose)
+}
+
 val pkg: String = providers.gradleProperty("wireguardPackageName").get()
 
 val keystorePropertiesFile = rootProject.file("keystore.properties")
@@ -40,12 +46,6 @@ val isDebugSigningConfigured = debugKeystoreFile != null &&
     !debugStorePassword.isNullOrBlank() &&
     !debugKeyAlias.isNullOrBlank() &&
     !debugKeyPassword.isNullOrBlank()
-
-plugins {
-    alias(libs.plugins.android.application)
-    alias(libs.plugins.legacy.kapt)
-    alias(libs.plugins.kotlin.compose)
-}
 
 android {
     compileSdk {

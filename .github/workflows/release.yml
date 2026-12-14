@@ -161,7 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x gradlew
-          ./gradlew :tunnel:testReleaseUnitTest --no-daemon --console=plain
+          ./gradlew :tunnel:testDebugUnitTest --no-daemon --console=plain
 
       - name: 🔍 Android Lint - Static Code Analysis
         id: lint
